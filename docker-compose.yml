@@ -1,0 +1,18 @@
+version: '3.9'
+
+services:
+  options-scanner:
+    build: .
+    container_name: options-scanner
+    network_mode: host
+    env_file:
+      - .env
+    volumes:
+      - ./output:/app/output
+      - ./sample_data.xlsx:/app/sample data.xlsx:ro
+    environment:
+      - FINNHUB_API_KEY=${FINNHUB_API_KEY}
+      - IB_HOST=${IB_HOST:-host.docker.internal}
+      - IB_PORT=${IB_PORT:-7497}
+      - IB_CLIENT_ID=${IB_CLIENT_ID:-999}
+    tty: true
