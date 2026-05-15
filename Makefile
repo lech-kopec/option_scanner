@@ -1,23 +1,30 @@
-.PHONY: build up down logs shell clean rebuild help
+.PHONY: build scanner dashboard down logs clean rebuild full help
 
-IMAGE_NAME = ib-options-scanner
-CONTAINER_NAME = options-scanner
+# ========================= CONFIG =========================
+IMAGE_NAME = options-scanner
 
 help:
-	@echo "=== IB Options Scanner Docker Commands ==="
-	@echo "make build	 - Build the Docker image"
-	@echo "make up		- Start the scanner"
-	@echo "make down	  - Stop the container"
-	@echo "make logs	  - View logs"
-	@echo "make shell	 - Open shell in container"
-	@echo "make clean	 - Remove container + image"
-	@echo "make rebuild   - Rebuild and run"
+	@echo "=== Available Commands ==="
+	@echo "make build          - Build/Update Docker image"
+	@echo "make scanner        - Run scanner only (fetch new options)"
+	@echo "make dashboard      - Start Streamlit dashboard"
+	@echo "make down           - Stop all containers"
+	@echo "make logs           - Show logs"
+	@echo "make rebuild        - Rebuild image + run scanner"
+	@echo "make full           - Rebuild + scanner + dashboard"
 
 build:
-	docker compose build --no-cache
+	docker compose build
 
-up:
-	docker compose up --build
+scanner:
+	docker compose run --rm options-scanner python scanner.py
+
+dashboard:
+	docker compose run --rm -p 8501:8501 options-scanner streamlit run dashboard.py --server.port=8501 --server.address=0.0.0.0
+
+rebuild: build scanner
+
+full: build scanner dashboard
 
 down:
 	docker compose down
@@ -25,18 +32,5 @@ down:
 logs:
 	docker compose logs -f
 
-shell:
-	docker compose exec options-scanner bash || echo "Container not running. Use 'make up' first."
-
 clean:
-	docker compose down -v --rmi all --remove-orphans 2>/dev/null || true
-
-rebuild: clean build up
-
-# One-shot run (build + run then remove)
-run:
-	docker compose run --rm --build options-scanner
-
-# Alternative for older Docker Compose
-up-legacy:
-	docker-compose up --build
+	docker compose down -v --rmi all --remove-orphans
